@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pizzeria da Nonna — A Melhor Pizza Artesanal da Cidade</title>
+  <meta name="description" content="Pizza artesanal italiana feita com ingredientes frescos. Peça a sua agora e ganhe 10% de desconto!" />
+  <meta property="og:title" content="Pizzeria da Nonna" />
+  <meta property="og:description" content="A verdadeira pizza artesanal italiana, feita com amor." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --orange: #ff5500;
+      --orange-dark: #cc4400;
+      --green: #25D366;
+      --green-dark: #1da851;
+      --white: #ffffff;
+      --black: #000000;
+      --glass-bg: rgba(0, 0, 0, 0.6);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --font-heading: 'Playfair Display', Georgia, serif;
+      --font-body: 'Inter', -apple-system, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--black);
+      color: var(--white);
+      overflow-x: hidden;
+    }
+
+    /* ── Loading Screen ── */
+    #loading {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--black);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 20px;
+      transition: opacity 0.6s;
+    }
+    #loading.hidden { opacity: 0; pointer-events: none; }
+    .loading-spinner {
+      width: 48px; height: 48px;
+      border: 3px solid rgba(255,255,255,0.1);
+      border-top-color: var(--orange);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 0.9rem; opacity: 0.6; }
+    .loading-bar {
+      width: 220px; height: 3px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px; overflow: hidden;
+    }
+    .loading-bar-fill {
+      height: 100%; background: var(--orange);
+      border-radius: 2px; transition: width 0.3s;
+    }
+
+    /* ── Canvas Background ── */
+    #canvas-wrapper {
+      position: fixed; top: 0; left: 0;
+      width: 100vw; height: 100vh; z-index: 0;
+      overflow: hidden;
+      will-change: transform, filter;
+      transform-origin: center center;
+    }
+    #hero-canvas { display: block; width: 100%; height: 100%; }
+
+    /* ── Content Overlay ── */
+    .content {
+      position: relative; z-index: 1;
+      pointer-events: none;
+    }
+    .content section { pointer-events: auto; }
+
+    section {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 60px 24px;
+      position: relative;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; width: 100%; }
+
+    /* ── Section Content Visibility ── */
+    .section-content {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+      width: 100%;
+    }
+    .section-content.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Section 1: Hero ── */
+    #hero {
+      text-align: center;
+      flex-direction: column; gap: 0;
+      align-items: center; justify-content: flex-start;
+      padding: 0;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 20px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 50px;
+      font-size: 0.8rem; font-weight: 500;
+      letter-spacing: 1px; text-transform: uppercase;
+    }
+    .hero-badge::before {
+      content: ''; width: 8px; height: 8px;
+      background: var(--green); border-radius: 50%;
+      animation: pulse-dot 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+    .hero-title {
+      font-family: var(--font-heading);
+      font-size: clamp(2.8rem, 9vw, 5.5rem);
+      font-weight: 900; line-height: 1.08;
+    }
+    .hero-title .highlight {
+      background: linear-gradient(135deg, var(--orange), #ff8833);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-subtitle {
+      font-size: clamp(1rem, 2.8vw, 1.4rem);
+      font-weight: 300; opacity: 0.75;
+      max-width: 560px; line-height: 1.6;
+      margin: 0 auto; text-align: center;
+    }
+    .hero-cta {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 16px 44px;
+      background: var(--orange);
+      color: var(--white);
+      font-size: 1.05rem; font-weight: 600;
+      border: none; border-radius: 50px;
+      cursor: pointer; text-decoration: none;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .hero-cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(255,85,0,0.4);
+    }
+    .scroll-indicator {
+      position: absolute; bottom: 30px;
+      left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column;
+      align-items: center; gap: 8px;
+      font-size: 0.7rem; opacity: 0.5;
+      letter-spacing: 2px; text-transform: uppercase;
+    }
+    .scroll-indicator .mouse {
+      width: 22px; height: 36px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 12px; position: relative;
+    }
+    .scroll-indicator .mouse::after {
+      content: ''; position: absolute; top: 6px;
+      left: 50%; transform: translateX(-50%);
+      width: 3px; height: 9px;
+      background: var(--white); border-radius: 2px;
+      animation: scroll-mouse 1.5s ease-in-out infinite;
+    }
+    @keyframes scroll-mouse {
+      0% { opacity: 1; transform: translateX(-50%) translateY(0); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(12px); }
+    }
+
+    /* ── Section 2: Formulário ── */
+    #form-section { min-height: 120vh; }
+    .form-card {
+      width: 100%; max-width: 520px;
+      margin: 0 auto;
+      padding: 48px 40px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .form-card h2 {
+      font-family: var(--font-heading);
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      margin-bottom: 6px;
+    }
+    .form-card p {
+      opacity: 0.65; margin-bottom: 32px;
+      font-size: 0.9rem; line-height: 1.5;
+    }
+    .form-group { margin-bottom: 18px; }
+    .form-group label {
+      display: block; font-size: 0.8rem;
+      font-weight: 500; margin-bottom: 6px; opacity: 0.7;
+    }
+    .form-group input,
+    .form-group textarea {
+      width: 100%; padding: 14px 16px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      color: var(--white); font-size: 0.95rem;
+      font-family: var(--font-body); outline: none;
+      transition: border-color 0.3s;
+    }
+    .form-group input:focus,
+    .form-group textarea:focus { border-color: var(--orange); }
+    .form-group textarea { min-height: 100px; resize: vertical; }
+    .form-group input::placeholder,
+    .form-group textarea::placeholder { color: rgba(255,255,255,0.3); }
+    .form-submit {
+      width: 100%; padding: 16px;
+      background: var(--orange); color: var(--white);
+      font-size: 1rem; font-weight: 600;
+      border: none; border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .form-submit:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(255,85,0,0.4);
+    }
+    .social-links {
+      display: flex; justify-content: center; gap: 24px;
+      margin-top: 24px; padding-top: 24px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .social-links a {
+      color: var(--white); opacity: 0.5;
+      text-decoration: none; font-size: 0.85rem;
+      display: flex; align-items: center; gap: 6px;
+      transition: opacity 0.3s;
+    }
+    .social-links a:hover { opacity: 1; }
+    .social-links svg { width: 18px; height: 18px; }
+
+    /* ── Section 3: CTA Final ── */
+    #cta-section {
+      text-align: center;
+      flex-direction: column; gap: 24px;
+    }
+    .cta-title {
+      font-family: var(--font-heading);
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      font-weight: 900; line-height: 1.15;
+    }
+    .cta-subtitle {
+      font-size: clamp(0.95rem, 2.5vw, 1.2rem);
+      opacity: 0.65; max-width: 500px; line-height: 1.6;
+      margin: 0 auto; text-align: center;
+    }
+    .orange-overlay {
+      width: 90%;
+      padding: 0 0 10% 0;
+      margin: 0 auto;
+      background: rgba(255, 85, 0, 0.18);
+      border-radius: 0 0 24px 24px;
+      display: flex; flex-direction: column; align-items: center; gap: 24px;
+      opacity: 0;
+      transition: opacity 0.1s;
+    }
+    .cta-buttons {
+      display: flex; flex-direction: column;
+      gap: 16px; align-items: center; margin-top: 12px;
+    }
+    .cta-primary {
+      display: inline-flex; align-items: center; gap: 12px;
+      padding: 18px 48px;
+      background: var(--orange); color: var(--white);
+      font-size: 1.15rem; font-weight: 700;
+      border: none; border-radius: 50px;
+      cursor: pointer; text-decoration: none;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .cta-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 40px rgba(255,85,0,0.5);
+    }
+    .cta-secondary {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 36px;
+      background: var(--green); color: var(--white);
+      font-size: 1rem; font-weight: 600;
+      border: none; border-radius: 50px;
+      cursor: pointer; text-decoration: none;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .cta-secondary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(37,211,102,0.4);
+    }
+
+    /* ── Floating WhatsApp ── */
+    .wa-float {
+      position: fixed; bottom: 24px; right: 24px; z-index: 100;
+      width: 56px; height: 56px;
+      background: var(--green);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--white); text-decoration: none;
+      box-shadow: 0 4px 20px rgba(37,211,102,0.4);
+      transition: transform 0.3s;
+    }
+    .wa-float:hover { transform: scale(1.1); }
+    .wa-float svg { width: 28px; height: 28px; }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      section { padding: 40px 16px; }
+      .form-card { padding: 32px 20px; }
+      .hero-cta { padding: 14px 32px; font-size: 0.95rem; }
+      .cta-primary { padding: 14px 32px; font-size: 1rem; }
+      .wa-float { bottom: 16px; right: 16px; width: 48px; height: 48px; }
+      .wa-float svg { width: 24px; height: 24px; }
+    }
+
+    @media (min-width: 1024px) {
+      #form-section { min-height: 130vh; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Screen -->
+  <div id="loading">
+    <div class="loading-spinner"></div>
+    <div class="loading-bar"><div class="loading-bar-fill" id="load-bar"></div></div>
+    <div class="loading-text" id="load-text">Preparando sua experiência...</div>
+  </div>
+
+  <!-- Canvas Background -->
+  <div id="canvas-wrapper">
+    <canvas id="hero-canvas"></canvas>
+  </div>
+
+  <!-- Page Content -->
+  <div class="content">
+
+    <!-- ─── Section 1: Hero ─── -->
+    <section id="hero">
+      <div class="section-content" data-section="hero">
+        <div class="orange-overlay" data-overlay="hero">
+          <div class="hero-badge">Aberta Agora</div>
+          <h1 class="hero-title">
+            Pizzeria<br/>
+            <span class="highlight">da Nonna</span>
+          </h1>
+          <p class="hero-subtitle">
+            A verdadeira pizza artesanal italiana, feita com ingredientes frescos e o amor da nossa família
+          </p>
+          <a href="#form-section" class="hero-cta">
+            Peça Agora
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="scroll-indicator">
+        <span>Role para descobrir</span>
+        <div class="mouse"></div>
+      </div>
+    </section>
+
+    <!-- ─── Section 2: Formulário ─── -->
+    <section id="form-section">
+      <div class="section-content" data-section="form">
+        <div class="form-card">
+          <h2>Peça Sua Pizza</h2>
+          <p>Personalize sua pizza artesanal e receba um orçamento exclusivo em minutos</p>
+          <form>
+            <div class="form-group">
+              <label>Nome</label>
+              <input type="text" placeholder="Seu nome completo" />
+            </div>
+            <div class="form-group">
+              <label>E-mail</label>
+              <input type="email" placeholder="seu@email.com" />
+            </div>
+            <div class="form-group">
+              <label>WhatsApp</label>
+              <input type="tel" placeholder="(11) 99999-8888" />
+            </div>
+            <div class="form-group">
+              <label>Mensagem</label>
+              <textarea placeholder="Conte-nos sua pizza ideal..."></textarea>
+            </div>
+            <button type="submit" class="form-submit">Solicitar Orçamento</button>
+          </form>
+          <div class="social-links">
+            <a href="#" target="_blank" aria-label="Instagram">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.8 2H16.2C19.4 2 22 4.6 22 7.8V16.2C22 19.4 19.4 22 16.2 22H7.8C4.6 22 2 19.4 2 16.2V7.8C2 4.6 4.6 2 7.8 2ZM7.6 4C5.6 4 4 5.6 4 7.6V16.4C4 18.4 5.6 20 7.6 20H16.4C18.4 20 20 18.4 20 16.4V7.6C20 5.6 18.4 4 16.4 4H7.6ZM17.3 6.5C17.9 6.5 18.3 6.9 18.3 7.5C18.3 8.1 17.9 8.5 17.3 8.5C16.7 8.5 16.3 8.1 16.3 7.5C16.3 6.9 16.7 6.5 17.3 6.5ZM12 7C15.3 7 18 9.7 18 13C18 16.3 15.3 19 12 19C8.7 19 6 16.3 6 13C6 9.7 8.7 7 12 7ZM12 9C9.8 9 8 10.8 8 13C8 15.2 9.8 17 12 17C14.2 17 16 15.2 16 13C16 10.8 14.2 9 12 9Z"/></svg>
+              Instagram
+            </a>
+            <a href="#" target="_blank" aria-label="Facebook">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073C24 5.404 18.627 0 12 0S0 5.404 0 12.073C0 18.1 4.388 23.094 10.125 24V15.563H7.078V12.073H10.125V9.413C10.125 6.387 11.917 4.715 14.657 4.715C15.971 4.715 17.344 4.951 17.344 4.951V7.922H15.83C14.34 7.922 13.875 8.853 13.875 9.808V12.073H17.203L16.672 15.563H13.875V24C19.612 23.094 24 18.1 24 12.073Z"/></svg>
+              Facebook
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Section 3: CTA Final ─── -->
+    <section id="cta-section">
+      <div class="section-content" data-section="cta">
+        <div class="orange-overlay" data-overlay="cta">
+          <h2 class="cta-title">Não Perca Mais Tempo</h2>
+          <p class="cta-subtitle">
+            Oferta especial por tempo limitado — peça agora e ganhe <strong>10% de desconto</strong> na primeira compra
+          </p>
+          <div class="cta-buttons">
+            <a href="#" class="cta-primary">
+              Garantir Oferta Agora
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <a href="https://wa.me/5511999998888" target="_blank" class="cta-secondary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+              Fale Conosco no WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Floating WhatsApp Button -->
+  <a href="https://wa.me/5511999998888" target="_blank" class="wa-float" aria-label="WhatsApp">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  </a>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // ═══════════════════════════════════════════════════════
+      // Configuration
+      // ═══════════════════════════════════════════════════════
+      var TOTAL_FRAMES = 136;
+      var FRAME_PREFIX = 'imagenes/12717312_2160_3840_25fps_';
+      var FRAME_EXT = '.webp';
+
+      var ZONES = {
+        HERO: { start: 0, end: 0.30 },
+        FORM: { start: 0.25, end: 0.70 },
+        CTA:  { start: 0.65, end: 1 }
+      };
+
+      // ═══════════════════════════════════════════════════════
+      // DOM references
+      // ═══════════════════════════════════════════════════════
+      var canvas = document.getElementById('hero-canvas');
+      var ctx = canvas.getContext('2d');
+      var wrapper = document.getElementById('canvas-wrapper');
+      var loading = document.getElementById('loading');
+      var loadBar = document.getElementById('load-bar');
+      var loadText = document.getElementById('load-text');
+      var sections = document.querySelectorAll('.section-content');
+      var overlays = document.querySelectorAll('.orange-overlay');
+
+      // ═══════════════════════════════════════════════════════
+      // Preload frames
+      // ═══════════════════════════════════════════════════════
+      var frames = [];
+      var loadedCount = 0;
+      var allLoaded = false;
+      var currentFrameIdx = -1;
+
+      function pad(n) {
+        return n < 10 ? '00' + n : n < 100 ? '0' + n : '' + n;
+      }
+
+      function onFrameLoad() {
+        loadedCount++;
+        var pct = Math.min(1, loadedCount / TOTAL_FRAMES);
+        loadBar.style.width = (pct * 100) + '%';
+        loadText.textContent = 'Preparando sua experiência... ' + Math.round(pct * 100) + '%';
+        if (loadedCount >= TOTAL_FRAMES) {
+          allLoaded = true;
+          loading.classList.add('hidden');
+          if (frames[0]) drawFrame(frames[0]);
+        }
+      }
+
+      for (var i = 0; i < TOTAL_FRAMES; i++) {
+        var img = new Image();
+        img.onload = onFrameLoad;
+        img.onerror = onFrameLoad;
+        img.src = FRAME_PREFIX + pad(i) + FRAME_EXT;
+        frames.push(img);
+      }
+
+      // Fallback: hide loading after 10s even if not all loaded
+      setTimeout(function() {
+        if (!allLoaded) {
+          loading.classList.add('hidden');
+          if (frames[0] && frames[0].complete) drawFrame(frames[0]);
+        }
+      }, 10000);
+
+      // ═══════════════════════════════════════════════════════
+      // Canvas resize
+      // ═══════════════════════════════════════════════════════
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        if (currentFrameIdx >= 0 && frames[currentFrameIdx] && frames[currentFrameIdx].complete) {
+          drawFrame(frames[currentFrameIdx]);
+        } else if (frames[0] && frames[0].complete) {
+          drawFrame(frames[0]);
+        }
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // ═══════════════════════════════════════════════════════
+      // Draw frame with cover-fit
+      // ═══════════════════════════════════════════════════════
+      function drawFrame(img) {
+        if (!img || !img.width || !img.height) return;
+        var cw = canvas.width;
+        var ch = canvas.height;
+        if (cw === 0 || ch === 0) return;
+
+        var imgAspect = img.width / img.height;
+        var cvsAspect = cw / ch;
+        var sx, sy, sw, sh;
+
+        if (imgAspect > cvsAspect) {
+          sh = img.height;
+          sw = img.height * cvsAspect;
+          sx = (img.width - sw) / 2;
+          sy = 0;
+        } else {
+          sw = img.width;
+          sh = img.width / cvsAspect;
+          sx = 0;
+          sy = (img.height - sh) / 2;
+        }
+
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+      }
+
+      // ═══════════════════════════════════════════════════════
+      // Scroll effect calculations
+      // ═══════════════════════════════════════════════════════
+      function lerp(a, b, t) {
+        return a + (b - a) * Math.max(0, Math.min(1, t));
+      }
+
+      function calcBlur(progress) {
+        if (progress < 0.25) return 0;
+        if (progress < 0.50) return lerp(0, 8, (progress - 0.25) / 0.25);
+        if (progress < 0.75) return 8;
+        if (progress < 1)    return lerp(8, 0, (progress - 0.75) / 0.25);
+        return 0;
+      }
+
+      function calcScale(progress) {
+        if (progress < 0.25) return 1;
+        if (progress < 0.50) return lerp(1, 1.05, (progress - 0.25) / 0.25);
+        if (progress < 0.75) return 1.05;
+        if (progress < 1)    return lerp(1.05, 1, (progress - 0.75) / 0.25);
+        return 1;
+      }
+
+      function updateSections(progress) {
+        for (var i = 0; i < sections.length; i++) {
+          var el = sections[i];
+          var section = el.getAttribute('data-section');
+          var shouldShow = false;
+          var opacity = 0;
+          var translateY = 40;
+
+          if (section === 'hero') {
+            if (progress < ZONES.HERO.end) {
+              opacity = 1 - (progress / ZONES.HERO.end);
+              shouldShow = opacity > 0.01;
+              translateY = 40 * (1 - opacity);
+            }
+          } else if (section === 'form') {
+            var fStart = ZONES.FORM.start;
+            var fEnd = ZONES.FORM.end;
+            if (progress >= fStart && progress <= fEnd) {
+              opacity = 1;
+              shouldShow = true;
+              translateY = 0;
+            } else if (progress > fStart - 0.08 && progress < fStart) {
+              opacity = (progress - (fStart - 0.08)) / 0.08;
+              shouldShow = opacity > 0.01;
+              translateY = 40 * (1 - opacity);
+            } else if (progress > fEnd && progress < fEnd + 0.08) {
+              opacity = 1 - ((progress - fEnd) / 0.08);
+              shouldShow = opacity > 0.01;
+              translateY = 40 * (1 - opacity);
+            }
+          } else if (section === 'cta') {
+            var cStart = ZONES.CTA.start;
+            if (progress >= cStart) {
+              opacity = Math.min(1, (progress - cStart) / 0.15);
+              shouldShow = opacity > 0.01;
+              translateY = 40 * (1 - Math.min(1, opacity));
+            }
+          }
+
+          if (shouldShow) {
+            el.classList.add('visible');
+            el.style.opacity = opacity;
+            el.style.transform = 'translateY(' + translateY + 'px)';
+          } else {
+            el.classList.remove('visible');
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(40px)';
+          }
+        }
+      }
+
+      function updateOverlays(progress) {
+        for (var i = 0; i < overlays.length; i++) {
+          var ov = overlays[i];
+          var type = ov.getAttribute('data-overlay');
+          var opacity = 0;
+
+          if (type === 'hero') {
+            if (progress < 0.20) {
+              opacity = 1;
+            } else if (progress < 0.30) {
+              opacity = 1 - ((progress - 0.20) / 0.10);
+            }
+          } else if (type === 'cta') {
+            if (progress >= 0.65 && progress < 0.75) {
+              opacity = (progress - 0.65) / 0.10;
+            } else if (progress >= 0.75) {
+              opacity = 1;
+            }
+          }
+
+          ov.style.opacity = opacity;
+        }
+      }
+
+      // ═══════════════════════════════════════════════════════
+      // Main animation loop (requestAnimationFrame)
+      // ═══════════════════════════════════════════════════════
+      var lastFrame = -1;
+
+      function animate() {
+        var scrollTop = window.scrollY || document.documentElement.scrollTop;
+        var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        var progress = docHeight > 0 ? scrollTop / docHeight : 0;
+
+        // Update canvas frame
+        var frameIndex = Math.round(progress * (TOTAL_FRAMES - 1));
+        if (frameIndex !== lastFrame && frames[frameIndex] && frames[frameIndex].complete) {
+          lastFrame = frameIndex;
+          currentFrameIdx = frameIndex;
+          drawFrame(frames[frameIndex]);
+        }
+
+        // Update blur & scale on wrapper
+        var blur = calcBlur(progress);
+        var scale = calcScale(progress);
+        wrapper.style.filter = 'blur(' + blur + 'px)';
+        wrapper.style.transform = 'scale(' + scale + ')';
+
+        // Update section visibility
+        updateSections(progress);
+
+        // Update overlay fade
+        updateOverlays(progress);
+
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+
+      // ═══════════════════════════════════════════════════════
+      // Smooth scroll for anchor links
+      // ═══════════════════════════════════════════════════════
+      document.querySelectorAll('a[href^="#"]').forEach(function(a) {
+        a.addEventListener('click', function(e) {
+          e.preventDefault();
+          var target = document.querySelector(this.getAttribute('href'));
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth' });
+          }
+        });
+      });
+
+    })();
+  </script>
+</body>
+</html>

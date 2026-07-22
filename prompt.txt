@@ -1,0 +1,53 @@
+Contexto y Objetivo:
+Quiero crear una Landing Page de conversión premium con un efecto de fondo cinematográfico controlado por el scroll del usuario (Scroll-Driven Video Animation). El efecto consiste en dibujar una secuencia de imágenes (frames de video en formato WebP) en un <canvas> de HTML5 según la posición del scroll, aplicando efectos dinámicos de desenfoque, escala y transiciones de texto.
+
+Estructura de Archivos y Supuestos:
+
+    Ruta de imágenes: /assets/frames/frame_001.webp hasta frame_060.webp (Total: 60 frames). El código debe precargar estas imágenes en un array para evitar lag o parpadeos.
+
+    Entrega: Un único archivo HTML con CSS y JavaScript nativo integrado.
+
+1. Control de Animación y Efectos (Canvas & CSS):
+
+    Sincronización: El frame del canvas debe corresponder exactamente al porcentaje de scroll general de la página. Usa requestAnimationFrame para mantener los 60fps.
+
+    Efectos Dinámicos en el Fondo: Al hacer scroll, aplica cambios dinámicos en las propiedades CSS del contenedor del canvas:
+
+        Sección 1 (Inicio): Fondo nítido (blur(0px)), escala normal (scale(1)).
+
+        Sección 2 (Transición/Formulario): El fondo se desenfoca suavemente hasta blur(8px) y se agranda ligeramente (scale(1.05)) para dar un efecto de profundidad de campo (enfoque cinematográfico) y permitir que el texto y el formulario sean 100% legibles.
+
+        Sección 3 (Cierre/CTA): El fondo vuelve a aclararse (blur(0px)), enfocando el final del video.
+
+2. Descripción de Secciones y Elementos Visuales:
+Diseña la Landing Page con las siguientes 3 secciones consecutivas (agrega suficiente padding/height para que el scroll sea fluido):
+
+    Sección 1: Hero (Introducción Impactante)
+
+        Elementos: Un título principal grande (H1), un subtítulo persuasivo y un botón flotante de llamada a la acción (CTA) que invite a bajar o ir al formulario.
+
+        Comportamiento: El texto debe aparecer con una animación suave de entrada (fade-in y slide-up) al cargar la página. Al hacer scroll hacia abajo, este texto debe desaparecer con un fade-out antes de que entre la siguiente sección.
+
+    Sección 2: Conversión (Formulario & Valor)
+
+        Elementos: Una tarjeta central o lateral con diseño moderno "Glassmorphism" (fondo semitransparente oscuro, bordes finos, y backdrop-filter: blur(10px)). Dentro de esta tarjeta, incluye:
+
+            Un formulario de contacto (Campos: Nome, E-mail, Telefone/WhatsApp, Mensagem).
+
+            Iconos flotantes o logotipos limpios de Redes Sociales (Instagram, Facebook).
+
+        Comportamiento: Esta tarjeta debe aparecer suavemente solo cuando el usuario llegue a esta altura del scroll, coincidiendo con el momento en que el fondo de canvas se desenfoca.
+
+    Sección 3: Cierre (Contacto Directo & CTA Final)
+
+        Elementos: Un gancho de cierre llamativo, un botón de CTA destacado ("Garantir Oferta Agora") y un botón flotante o destacado que simule un contacto directo a WhatsApp con su respectivo icono verde.
+
+3. Estilo Visual General:
+
+    Usa una paleta de colores moderna para entornos oscuros (Fondo oscuro #000, textos blancos #fff, acentos llamativos en naranja #ff5500 o verde para el CTA).
+
+    Los textos de ejemplo deben estar redactados en portugués con un tono profesional, persuasivo y enfocado en marketing digital/ventas.
+
+    Asegúrate de que toda la estructura sea 100% responsiva (móviles y desktop), adaptando el tamaño del canvas con un evento resize.
+
+Por favor, genera el código limpio, optimizado y listo para que yo solo tenga que colocar mis imágenes en la carpeta especificada.
